@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>นักสืบพยัญชนะ</title>
+<style>
+:root{--blue:#1769aa;--deep:#0b3763;--pale:#eaf5ff;--line:#c8e1f7}
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,"Noto Sans Thai",sans-serif;background:linear-gradient(135deg,#eaf5ff,#f7fbff);color:#17324d}
+header{background:linear-gradient(120deg,#0b3763,#2387d5);color:white;padding:28px 16px;text-align:center}
+header h1{margin:0 0 8px;font-size:clamp(25px,5vw,38px)}header p{margin:0;opacity:.9}
+main{max-width:850px;margin:22px auto;padding:0 14px}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px;box-shadow:0 8px 24px #164b7510}
+button{border:0;border-radius:11px;padding:11px 16px;background:var(--blue);color:white;font-size:16px;cursor:pointer;margin:4px}button:hover{background:var(--deep)}button.secondary{background:#e5f2ff;color:#174d7b;border:1px solid var(--line)}button:disabled{opacity:.5;cursor:not-allowed}
+.option{display:block;width:100%;text-align:left;background:#f4f9ff;color:#183d5c;border:1px solid var(--line);margin:9px 0;padding:13px}.option.correct{background:#e5f8ed;border-color:#43a56a}.option.wrong{background:#fff0ef;border-color:#dc6860}
+.muted{color:#5c7185}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bar{height:9px;background:#e1edf7;border-radius:20px;overflow:hidden;margin:12px 0}.bar span{display:block;height:100%;background:#2387d5;width:0}
+input,select{padding:10px;border:1px solid #b8d3e9;border-radius:9px;font:inherit;max-width:100%}.field{display:grid;gap:7px;margin:10px 0}.hidden{display:none}.score{font-size:30px;font-weight:bold;color:var(--blue)}.small{font-size:13px}
+</style>
+</head>
+<body>
+<header><h1>🔎 นักสืบพยัญชนะ</h1><p>เกมตอบคำถามเรื่องค่านิยมการใช้อักษรตัวแรกของชื่อจริง</p></header>
+<main>
+<section class="panel" id="home">
+<h2>ยินดีต้อนรับนักสืบ!</h2>
+<p>ตอบคำถามให้ถูกต้อง สะสมคะแนน และอ่านเฉลยเพื่อเรียนรู้เรื่องข้อมูลอักษรตัวแรกของชื่อจริง</p>
+<div class="row"><button onclick="startQuiz()">เริ่มเล่นเกม</button><button class="secondary" onclick="showBuilder()">สร้างคำถามเอง</button></div>
+<p class="muted small">หมายเหตุ: คำถามตัวอย่างเกี่ยวกับการอ่านตารางและการสำรวจ สามารถแก้ไขหรือเพิ่มคำถามได้ในส่วนสร้างคำถาม</p>
+</section>
+<section class="panel hidden" id="quiz">
+<div class="row" style="justify-content:space-between"><b id="progress">ข้อ 1 / 30</b><b id="scoreNow">คะแนน 0</b></div>
+<div class="bar"><span id="progressBar"></span></div>
+<h2 id="question"></h2><div id="options"></div>
+<p id="explain" class="muted"></p>
+<button id="next" onclick="nextQuestion()" disabled>ข้อต่อไป</button>
+</section>
+<section class="panel hidden" id="result">
+<h2>สรุปผลการเล่น</h2><div class="score" id="finalScore"></div><p id="message"></p><div id="review"></div>
+<button onclick="startQuiz()">เล่นอีกครั้ง</button><button class="secondary" onclick="goHome()">กลับหน้าหลัก</button>
+</section>
+<section class="panel hidden" id="builder">
+<h2>📝 สร้างคำถามเอง</h2>
+<div class="field"><label>คำถาม</label><input id="newQ" placeholder="พิมพ์คำถามที่นี่"></div>
+<div class="field"><label>ตัวเลือก 1</label><input id="a0"></div>
+<div class="field"><label>ตัวเลือก 2</label><input id="a1"></div>
+<div class="field"><label>ตัวเลือก 3</label><input id="a2"></div>
+<div class="field"><label>ตัวเลือก 4</label><input id="a3"></div>
+<div class="field"><label>คำตอบที่ถูกต้อง</label><select id="correct"><option value="0">ตัวเลือก 1</option><option value="1">ตัวเลือก 2</option><option value="2">ตัวเลือก 3</option><option value="3">ตัวเลือก 4</option></select></div>
+<div class="field"><label>คำอธิบายเฉลย</label><input id="why" placeholder="อธิบายสั้น ๆ"></div>
+<div class="row"><button onclick="addQuestion()">บันทึกคำถาม</button><button class="secondary" onclick="goHome()">กลับหน้าหลัก</button></div>
+<p id="savedMsg" class="muted"></p><p class="small muted">คำถามที่สร้างจะเก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น</p>
+</section>
+</main>
+<script>
+const base=[
+["การศึกษาค่านิยมใช้อักษรตัวแรกของชื่อจริงควรเก็บข้อมูลใดเป็นหลัก?",["ชื่อเล่นของนักเรียน","อักษรตัวแรกของชื่อจริง","วันเกิดของนักเรียน","สีที่ชอบ"],1,"หัวข้อศึกษาคืออักษรตัวแรกของชื่อจริง"],
+["ถ้าต้องการทราบว่าอักษรใดพบมากที่สุด ควรดูข้อมูลใด?",["จำนวนครั้งของแต่ละอักษร","ความยาวของชื่อ","ห้องเรียนที่ชอบ","ลำดับเลขที่"],0,"เปรียบเทียบจำนวนของอักษรแต่ละตัว"],
+["การนับจำนวนอักษรจากรายชื่อนักเรียนเป็นการเก็บข้อมูลแบบใด?",["การทดลอง","การสำรวจ","การพยากรณ์","การสุ่มเสี่ยง"],1,"เป็นการสำรวจข้อมูลจากกลุ่มนักเรียน"],
+["หากอักษร ก มี 20 คน และอักษร ข มี 12 คน อักษรใดพบมากกว่า?",["ก","ข","เท่ากัน","สรุปไม่ได้"],0,"20 มากกว่า 12"],
+["ถ้าต้องการนำเสนอจำนวนอักษรแต่ละตัวให้เข้าใจง่าย ควรใช้สิ่งใด?",["แผนภูมิแท่ง","เรียงเป็นย่อหน้ายาว ๆ","ภาพถ่าย","แผนที่"],0,"แผนภูมิแท่งช่วยเปรียบเทียบจำนวนได้ชัดเจน"],
+["ข้อใดเป็นประโยชน์ของการทำตารางแจกแจงความถี่?",["ทำให้ข้อมูลหายไป","ช่วยจัดกลุ่มและนับจำนวน","เปลี่ยนชื่อคน","ทำนายอนาคตได้แน่นอน"],1,"ตารางช่วยสรุปข้อมูลเป็นหมวดหมู่"],
+["คำว่า 'ความถี่' ในการสำรวจหมายถึงอะไร?",["จำนวนครั้งที่พบ","จำนวนตัวอักษรทั้งหมดในภาษา","ความยาวของชื่อ","จำนวนห้องเรียน"],0,"ความถี่คือจำนวนครั้งที่ข้อมูลนั้นปรากฏ"],
+["ถ้าพบอักษรหนึ่ง 8 ครั้ง ความถี่ของอักษรนั้นคือเท่าใด?",["4","6","8","10"],2,"พบ 8 ครั้ง จึงมีความถี่เท่ากับ 8"],
+["การสรุปผลที่ดีควรทำอย่างไร?",["ใช้ความรู้สึกอย่างเดียว","อ้างอิงจากข้อมูลที่เก็บได้","เดาตัวเลข","ตัดข้อมูลที่ไม่ชอบออก"],1,"ข้อสรุปควรมีข้อมูลรองรับ"],
+["ก่อนเก็บข้อมูลควรกำหนดสิ่งใด?",["วัตถุประสงค์การศึกษา","รางวัลของผู้ตอบ","สีปากกาเท่านั้น","เพลงประกอบ"],0,"วัตถุประสงค์ช่วยกำหนดแนวทางการเก็บข้อมูล"],
+["ถ้าข้อมูลมีนักเรียน 50 คน จำนวนทั้งหมดเรียกว่าอะไร?",["กลุ่มข้อมูลทั้งหมดที่สำรวจ","ค่าที่มากที่สุด","ค่าที่น้อยที่สุด","ชื่อโครงการ"],0,"เป็นจำนวนข้อมูลทั้งหมดในกลุ่มที่สำรวจ"],
+["ถ้าต้องการเปรียบเทียบอักษรหลายตัว ควรทำอย่างไร?",["ใช้หน่วยนับเดียวกัน","เปลี่ยนหน่วยไปมา","นับบางตัวซ้ำ","ไม่นับตัวที่ไม่ชอบ"],0,"ต้องใช้วิธีนับที่สม่ำเสมอ"],
+["การตรวจทานข้อมูลหลังนับมีประโยชน์อย่างไร?",["ลดความผิดพลาด","เพิ่มจำนวนโดยไม่จริง","ทำให้ข้อมูลสับสน","ไม่เกิดประโยชน์"],0,"การตรวจทานช่วยพบข้อผิดพลาดในการนับ"],
+["ถ้านักเรียนคนหนึ่งมีชื่อจริงขึ้นต้นด้วย พ ควรจัดอยู่กลุ่มใด?",["พ","ชื่อเล่น","เลขที่","ห้องเรียน"],0,"จัดตามอักษรตัวแรกของชื่อจริง"],
+["การใช้ข้อมูลส่วนบุคคลในโครงงานควรคำนึงถึงอะไร?",["ความเป็นส่วนตัว","การเปิดเผยทุกอย่าง","การล้อเลียนชื่อ","การเผยแพร่โดยไม่ขออนุญาต"],0,"ควรเคารพความเป็นส่วนตัวของผู้ให้ข้อมูล"],
+["ข้อใดเป็นตัวอย่างคำถามวิจัยที่ตรงหัวข้อ?",["อักษรตัวแรกของชื่อจริงใดพบมากที่สุด","นักเรียนชอบกีฬาอะไร","ใครมาโรงเรียนสาย","ใครสูงที่สุด"],0,"ตรงกับการศึกษาความถี่ของอักษรแรก"],
+["หากผลนับไม่ตรงกันควรทำอย่างไร?",["กลับไปตรวจสอบรายชื่อและวิธีนับ","เลือกตัวเลขที่ชอบ","ลบข้อมูลทั้งหมด","หยุดทำงานทันที"],0,"ควรตรวจสอบแหล่งข้อมูลก่อนสรุป"],
+["การเรียงข้อมูลจากมากไปน้อยช่วยเรื่องใด?",["เห็นอันดับความถี่ได้ง่าย","เปลี่ยนผลสำรวจ","เพิ่มจำนวนคน","ทำให้ชื่อสั้นลง"],0,"ช่วยให้เห็นอักษรที่พบบ่อยและพบน้อย"],
+["ข้อใดไม่ใช่ขั้นตอนทั่วไปของการสำรวจ?",["กำหนดวัตถุประสงค์","เก็บข้อมูล","วิเคราะห์ข้อมูล","แต่งตัวเลขผลลัพธ์"],3,"ไม่ควรแต่งหรือบิดเบือนข้อมูล"],
+["ถ้าต้องการให้ผลสำรวจน่าเชื่อถือ ควรทำอย่างไร?",["เก็บข้อมูลอย่างเป็นระบบ","เลือกเฉพาะข้อมูลที่สนับสนุนความคิด","เดาผลลัพธ์","ไม่บอกวิธีเก็บข้อมูล"],0,"วิธีเก็บข้อมูลที่ชัดเจนช่วยเพิ่มความน่าเชื่อถือ"],
+["อักษรตัวแรกของชื่อจริงหมายถึงอะไร?",["พยัญชนะหรืออักษรที่ขึ้นต้นชื่อจริง","ตัวสุดท้ายของนามสกุล","ชื่อเล่น","อักษรที่ชอบ"],0,"พิจารณาตัวอักษรที่อยู่ต้นชื่อจริง"],
+["ถ้าตารางมีหัวข้อ 'อักษร' และ 'จำนวนคน' ตารางนี้ใช้แสดงอะไร?",["จำนวนคนแยกตามอักษร","คะแนนสอบทุกวิชา","อายุของครู","เวลาเข้าเรียน"],0,"เป็นตารางแจกแจงจำนวนคนตามอักษร"],
+["เหตุใดจึงควรระบุขอบเขตของกลุ่มตัวอย่าง?",["เพื่อให้รู้ว่าศึกษาจากใคร","เพื่อให้ผลออกมาตามใจ","เพื่อไม่ต้องนับข้อมูล","เพื่อเพิ่มจำนวนข้อมูล"],0,"ขอบเขตช่วยบอกว่าผลสรุปครอบคลุมกลุ่มใด"],
+["หากสำรวจเฉพาะนักเรียนชั้นหนึ่ง ผลสรุปควรกล่าวถึงใคร?",["กลุ่มนักเรียนที่สำรวจ","นักเรียนทุกโรงเรียนทั่วประเทศ","ประชาชนทุกคน","นักเรียนในอดีตทั้งหมด"],0,"ไม่ควรสรุปเกินขอบเขตข้อมูล"],
+["ข้อใดเป็นการนำเสนอผลอย่างเหมาะสม?",["ตารางพร้อมคำอธิบาย","ตัวเลขที่ไม่มีชื่อกำกับ","ข้อความที่อ่านไม่รู้เรื่อง","ข้อมูลที่ไม่ระบุหน่วย"],0,"ควรมีหัวข้อและคำอธิบายชัดเจน"],
+["ถ้าจำนวนรวมของทุกอักษรเท่ากับจำนวนรายชื่อที่สำรวจ แสดงว่าอย่างไร?",["ยอดนับรวมสอดคล้องกัน","ไม่มีข้อมูลเลย","ทุกคนชื่อเหมือนกัน","นับผิดแน่นอน"],0,"เป็นการตรวจสอบยอดรวมเบื้องต้น"],
+["การทำงานกลุ่มในโครงงานควรเป็นอย่างไร?",["แบ่งหน้าที่และตรวจสอบร่วมกัน","ให้คนเดียวทำทั้งหมดเสมอ","ไม่สื่อสารกัน","ต่างคนต่างใช้ข้อมูลคนละชุด"],0,"การแบ่งหน้าที่ช่วยให้งานเป็นระบบ"],
+["ข้อใดเป็นข้อจำกัดที่อาจพบในการสำรวจ?",["ข้อมูลไม่ครบหรือสะกดไม่ชัด","มีตารางสรุป","มีวัตถุประสงค์","ตรวจทานข้อมูล"],0,"ข้อมูลที่ไม่ครบอาจทำให้ผลคลาดเคลื่อน"],
+["เมื่อพบอักษรที่มีความถี่เท่ากันควรสรุปอย่างไร?",["ระบุว่ามีความถี่เท่ากัน","เลือกผู้ชนะเอง","ตัดตัวหนึ่งออก","เพิ่มจำนวนให้ตัวใดตัวหนึ่ง"],0,"ควรรายงานผลตามข้อมูลจริง"],
+["เป้าหมายสำคัญของโครงงานนี้คืออะไร?",["ศึกษาการกระจายของอักษรตัวแรกในชื่อจริง","ตัดสินว่าชื่อใดดีที่สุด","จัดอันดับความสวยของชื่อ","เปลี่ยนชื่อผู้เรียน"],0,"โครงงานมุ่งศึกษาความถี่และแนวโน้มของอักษรแรก"]
+];
+let custom=[];try{custom=JSON.parse(localStorage.getItem("consonantCustom")||"[]")}catch(e){}
+let questions=[],idx=0,score=0,answered=false,missed=[];
+function hideAll(){["home","quiz","result","builder"].forEach(x=>document.getElementById(x).classList.add("hidden"))}
+function goHome(){hideAll();document.getElementById("home").classList.remove("hidden")}
+function startQuiz(){questions=[...base,...custom].sort(()=>Math.random()-.5);idx=0;score=0;missed=[];hideAll();document.getElementById("quiz").classList.remove("hidden");render()}
+function render(){answered=false;let q=questions[idx];document.getElementById("progress").textContent=`ข้อ ${idx+1} / ${questions.length}`;document.getElementById("scoreNow").textContent=`คะแนน ${score}`;document.getElementById("progressBar").style.width=`${idx/questions.length*100}%`;document.getElementById("question").textContent=q[0];document.getElementById("explain").textContent="";document.getElementById("next").disabled=true;document.getElementById("next").textContent=idx===questions.length-1?"ดูผลคะแนน":"ข้อต่อไป";let box=document.getElementById("options");box.innerHTML="";q[1].forEach((a,i)=>{let b=document.createElement("button");b.className="option";b.textContent=`${i+1}. ${a}`;b.onclick=()=>choose(i);box.appendChild(b)})}
+function choose(n){if(answered)return;answered=true;let q=questions[idx],buttons=[...document.querySelectorAll(".option")];buttons.forEach((b,i)=>{b.disabled=true;if(i===q[2])b.classList.add("correct");if(i===n&&n!==q[2])b.classList.add("wrong")});if(n===q[2])score++;else missed.push({q:q[0],your:q[1][n],right:q[1][q[2]]});document.getElementById("scoreNow").textContent=`คะแนน ${score}`;document.getElementById("explain").textContent=(n===q[2]?"ถูกต้อง! ":"ยังไม่ถูกต้อง ")+"เฉลย: "+q[1][q[2]]+" — "+q[3];document.getElementById("next").disabled=false}
+function nextQuestion(){if(idx<questions.length-1){idx++;render()}else{hideAll();document.getElementById("result").classList.remove("hidden");document.getElementById("finalScore").textContent=`${score} / ${questions.length} คะแนน`;document.getElementById("message").textContent=score/questions.length>=.8?"ยอดเยี่ยม! เข้าใจเนื้อหาได้ดี":score/questions.length>=.5?"ทำได้ดี ลองทบทวนข้อที่ผิดอีกครั้ง":"ลองอ่านเฉลยแล้วเล่นใหม่เพื่อฝึกฝน";document.getElementById("review").innerHTML=missed.length?("<h3>ข้อที่ควรทบทวน</h3>"+missed.map(m=>`<p>• ${esc(m.q)}<br><span class="muted">ตอบ: ${esc(m.your)} | เฉลย: ${esc(m.right)}</span></p>`).join("")):"ตอบถูกทุกข้อ เก่งมาก!"}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function showBuilder(){hideAll();document.getElementById("builder").classList.remove("hidden")}
+function addQuestion(){let q=document.getElementById("newQ").value.trim(),a=[0,1,2,3].map(i=>document.getElementById("a"+i).value.trim()),c=+document.getElementById("correct").value,why=document.getElementById("why").value.trim()||"ทบทวนเนื้อหาในบทเรียน";if(!q||a.some(x=>!x)){document.getElementById("savedMsg").textContent="กรุณากรอกคำถามและตัวเลือกให้ครบ";return}custom.push([q,a,c,why]);localStorage.setItem("consonantCustom",JSON.stringify(custom));document.getElementById("savedMsg").textContent=`บันทึกแล้ว! มีคำถามที่สร้างเอง ${custom.length} ข้อ`;["newQ","a0","a1","a2","a3","why"].forEach(id=>document.getElementById(id).value="")}
+</script>
+</body></html>
